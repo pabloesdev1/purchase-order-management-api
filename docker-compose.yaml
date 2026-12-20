@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: po-postgres-service
+    hostname: db
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      - POSTGRES_USER=po_api
+      - POSTGRES_PASSWORD=changethis
+      - POSTGRES_DB=po_api
+    volumes:
+      - po-postgres-vol:/var/lib/postgresql/data
+    env_file:
+      - .env
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    
+  redis:
+    image: redis:7-alpine
+    container_name: po-redis-service
+    hostname: redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - po-redis-vol:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  
+  adminer:
+    image: adminer
+    container_name: po-adminer-service
+    restart: always
+    ports:
+      - '9100:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  po-postgres-vol:
+  po-redis-vol:
